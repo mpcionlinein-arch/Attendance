@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Login</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f4f4f4;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+    }
+    .login-container {
+        background: #fff;
+        padding: 50px;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        width: 300px;
+    }
+    h2 {
+        text-align: center;
+    }
+    input[type="text"], input[type="password"] {
+        width: 92%;
+        padding: 10px;
+        margin: 10px 0;
+        border-radius: 4px;
+        border: 1px solid #ccc;
+    }
+    button {
+        width: 100%;
+        padding: 10px;
+        background: #28a745;
+        border: none;
+        border-radius: 4px;
+        color: white;
+        font-size: 16px;
+        cursor: pointer;
+    }
+    button:hover {
+        background: #218838;
+    }
+</style>
+</head>
+<body>
+<div class="login-container">
+    <h2>Login</h2>
+    <input type="text" id="username" placeholder="Username" required>
+    <input type="password" id="password" placeholder="Password" required>
+    <button onclick="login()">Login</button>
+</div>
+
+<script>
+const students = [
+    "Vanlalneihpuii","Lallawmsangi","Saizampuii","H Malsawmtluangi",
+    "R Laldintluangi","K Lalrinchhani","Vanmalsawmthanga","B Lalruatsanga",
+    "Vanlalhruaitluangi","C Zamawia","Lalnunpuii","Effie Vanlalfakawmi",
+    "K Malsawmtluanga","Lalngaihawmi Vanchhanwg","Benjamin Lalruatfela",
+    "B Lallawmkimi","L Ephraime","Beisahchai","K Malsawmtluanga","T Fendy",
+    "Abbigail Beita","Lalramnghaka","Mercy Lalhnehpuii"
+];
+
+function login(){
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value.trim();
+
+    // Admin login
+    if(username.toLowerCase() === "admin" && password === "admin-mpci"){
+        window.location.href = "admin.html";
+        return;
+    }
+
+    // Student login
+    if(students.includes(username) && password === "a"){
+        localStorage.setItem("studentName", username);
+        window.location.href = "student.html";
+        return;
+    }
+
+    alert("Invalid username or password!");
+}
+</script>
+</body>
+</html>

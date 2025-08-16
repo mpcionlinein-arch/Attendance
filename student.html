@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Student Attendance</title>
+<style>
+    body {
+        font-family: Candara, sans-serif;
+        background: #f4f4f4;
+        margin: 0;
+        padding: 0;
+    }
+    h1 {
+        text-align: center;
+        background: #f4f4f4;
+        color: Black;
+        padding: 10px;
+        margin: 0;
+    }
+    .calendar-container {
+        max-width: 900px;
+        margin: 20px auto;
+        background: white;
+        padding: 10px;
+        border-radius: 5px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    .month {
+        display: none;
+    }
+    .month.active {
+        display: block;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 10px;
+    }
+    th, td {
+        border: 1px solid #ddd;
+        text-align: center;
+        padding: 8px;
+        vertical-align: top;
+    }
+    th {
+        background: #007BFF;
+        color: white;
+    }
+    .holiday {
+        background: #ffcccc;
+        color: red;
+        font-weight: bold;
+    }
+    .navigation {
+        text-align: center;
+        margin-bottom: 5px;
+    }
+    button {
+        padding: 8px 15px;
+        margin: 5px;
+        cursor: pointer;
+        border: none;
+        background: #007BFF;
+        color: white;
+        border-radius: 4px;
+    }
+    button:hover {
+        background: #0056b3;
+    }
+    .attendance {
+        display: block;
+        margin-top: 5px;
+        font-size: 0.9em;
+        font-weight: bold;
+    }
+    .present {
+        color: green;
+    }
+    .absent {
+        color: red;
+    }
+    /* Logout button style */
+    #logoutBtn {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        background: #dc3545;
+        color: white;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        z-index: 1000;
+    }
+    #logoutBtn:hover {
+        background: #b02a37;
+    }
+    /* Popups */
+    .popup {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        padding: 20px 30px;
+        border-radius: 8px;
+        text-align: center;
+        box-shadow: 0 0 15px rgba(0,0,0,0.2);
+        display: none;
+        z-index: 2000;
+        font-size: 18px;
+        font-weight: bold;
+    }
+    .popup.success {
+        border-left: 6px solid green;
+        color: green;
+    }
+    .popup.error {
+        border-left: 6px solid red;
+        color: red;
+    }
+    .popup .icon {
+        font-size: 24px;
+        margin-bottom: 10px;
+        display: block;
+    }
+    .instructions {
+        text-align: center;
+        font-style: italic;
+        margin: 10px 0;
+        color: #555;
+    }
+</style>
+</head>
+<body>
+
+<!-- Logout button -->
+<button id="logoutBtn" onclick="logout()">Logout</button>
+
+<h1 id="attendanceTitle">DCA-I Student Attendance Sheet</h1>
+
+<div class="calendar-container">
+    <div class="navigation">
+        <button onclick="prevMonth()">Previous</button>
+        <button onclick="nextMonth()">Next</button>
+        <button onclick="editAttendance()">Edit Attendance</button>
+    </div>
+
+    <!-- Instructions -->
+    <div class="instructions">(Select a date to update your attendance.)</div>
+
+    <div id="months"></div>
+</div>
+
+<!-- Popups -->
+<div id="successPopup" class="popup success">
+    <span class="icon">✔</span>
+    Attendance Unlocked
+</div>
+
+<div id="errorPopup" class="popup error">
+    <span class="icon">✖</span>
+    Incorrect Password
+</div>
+
+<script>
+const monthsData = [
+    { name: "July 2025", days: 31, startDay: 2, holidays: {}, password: "mpci" },
+    { name: "August 2025", days: 31, startDay: 5, holidays: {15:"Independence Day"}, password: "m" },
+    { name: "September 2025", days: 30, startDay: 1, holidays: {5:"Teachers' Day"}, password: "p" },
+    { name: "October 2025", days: 31, startDay: 3, holidays: {2:"Gandhi Jayanti",20:"Holiday"}, password: "c" },
+    { name: "November 2025", days: 30, startDay: 6, holidays: {5:"Holiday"}, password: "i" },
+    { name: "December 2025", days: 31, startDay: 1, holidays: {25:"Christmas"}, password: "endof2025" }
+];
+
+let currentMonthIndex = 0;
+let editable = false;
+
+const studentName = localStorage.getItem("studentName");
+
+if (studentName) {
+    const titleElement = document.getElementById('attendanceTitle');
+    titleElement.textContent = `${studentName} - Attendance Overview - DCA-I`;
+} else {
+    alert("You must be logged in to view this page.");
+    window.location.href = "index.html";
+}
+
+let savedAttendance = JSON.parse(localStorage.getItem("studentAttendance_" + studentName) || "{}");
+
+function generateCalendar() {
+    const monthsContainer = document.getElementById('months');
+    monthsContainer.innerHTML = '';
+    
+    monthsData.forEach((month, index) => {
+        const monthDiv = document.createElement('div');
+        monthDiv.className = 'month' + (index === currentMonthIndex ? ' active' : '');
+
+        const table = document.createElement('table');
+        const thead = document.createElement('thead');
+        const headRow = document.createElement('tr');
+        const daysOfWeek = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+        daysOfWeek.forEach(day => {
+            const th = document.createElement('th');
+            th.textContent = day;
+            headRow.appendChild(th);
+        });
+        thead.appendChild(headRow);
+        table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        let row = document.createElement('tr');
+        for (let i = 0; i < month.startDay; i++) {
+            row.appendChild(document.createElement('td'));
+        }
+
+        for (let d = 1; d <= month.days; d++) {
+            if ((month.startDay + d - 1) % 7 === 0 && d !== 1) {
+                tbody.appendChild(row);
+                row = document.createElement('tr');
+            }
+            const cell = document.createElement('td');
+
+            let dayOfWeek = (month.startDay + d - 1) % 7;
+            if (dayOfWeek === 0 || dayOfWeek === 6) {
+                cell.classList.add('holiday');
+                cell.innerHTML = `${d}<br><small>Holiday</small>`;
+            } else if (month.holidays[d]) {
+                cell.classList.add('holiday');
+                cell.innerHTML = `${d}<br><small>${month.holidays[d]}</small>`;
+            } else {
+                let status = savedAttendance[month.name]?.[d] || "Absent";
+                let statusClass = status === "Present" ? "present" : "absent";
+                cell.innerHTML = `${d}<span class="attendance ${statusClass}">${status}</span>`;
+            }
+
+            cell.addEventListener('click', () => {
+                if (editable && !cell.classList.contains('holiday')) {
+                    const span = cell.querySelector('.attendance');
+                    if (span) {
+                        if (span.textContent === 'Absent') {
+                            span.textContent = 'Present';
+                            span.classList.remove('absent');
+                            span.classList.add('present');
+                            saveAttendance(month.name, d, 'Present');
+                        } else {
+                            span.textContent = 'Absent';
+                            span.classList.remove('present');
+                            span.classList.add('absent');
+                            saveAttendance(month.name, d, 'Absent');
+                        }
+                    }
+                }
+            });
+
+            row.appendChild(cell);
+        }
+        tbody.appendChild(row);
+        table.appendChild(tbody);
+
+        const title = document.createElement('h2');
+        title.textContent = month.name;
+        monthDiv.appendChild(title);
+        monthDiv.appendChild(table);
+
+        monthsContainer.appendChild(monthDiv);
+    });
+}
+
+function saveAttendance(monthName, day, status) {
+    if (!savedAttendance[monthName]) {
+        savedAttendance[monthName] = {};
+    }
+    savedAttendance[monthName][day] = status;
+    localStorage.setItem("studentAttendance_" + studentName, JSON.stringify(savedAttendance));
+}
+
+function nextMonth() {
+    if (currentMonthIndex < monthsData.length - 1) {
+        currentMonthIndex++;
+        showMonth();
+    }
+}
+
+function prevMonth() {
+    if (currentMonthIndex > 0) {
+        currentMonthIndex--;
+        showMonth();
+    }
+}
+
+function showMonth() {
+    document.querySelectorAll('.month').forEach((m, i) => {
+        m.classList.toggle('active', i === currentMonthIndex);
+    });
+    editable = false; 
+}
+
+function editAttendance() {
+    const monthInfo = monthsData[currentMonthIndex];
+    const password = prompt(`Enter password to edit attendance for ${monthInfo.name}:`);
+    if (password === monthInfo.password) {
+        editable = true;
+        showPopup("successPopup");
+    } else {
+        showPopup("errorPopup");
+    }
+}
+
+function showPopup(id) {
+    const popup = document.getElementById(id);
+    popup.style.display = "block";
+    setTimeout(() => {
+        popup.style.display = "none";
+    }, 2000);
+}
+
+function logout() {
+    localStorage.removeItem("loggedInUser");
+    localStorage.removeItem("studentName");
+    window.location.href = "index.html";
+}
+
+generateCalendar();
+</script>
+
+</body>
+</html>
